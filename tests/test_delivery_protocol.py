@@ -38,6 +38,11 @@ class DeliveryProtocolTests(unittest.TestCase):
             self.assertIn(token, text)
         self.assertNotRegex(text, r"9\s*月\s*13\s*日")
 
+    def test_humanization_is_optional_and_never_overwrites_v1(self):
+        text = read("references/交付与截止时间协议.md")
+        for token in ("跳过人文化", "参赛者本人批准", "不得被原地覆盖"):
+            self.assertIn(token, text)
+
     def test_protocol_is_routed_through_root_and_paper_role(self):
         reference = "references/交付与截止时间协议.md"
         self.assertIn(reference, read("SKILL.md"))

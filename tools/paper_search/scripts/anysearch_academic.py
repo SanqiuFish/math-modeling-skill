@@ -53,7 +53,7 @@ class AnySearchAcademic:
             "domain": "academic",
             "sub_domain": "academic.search",
             "content_types": ["academic"],
-            "max_results": limit,
+            "max_results": min(max(limit, 1), 20),
         }
 
         payload = {

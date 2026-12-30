@@ -1,0 +1,197 @@
+% 全国大学生数学建模竞赛 AI 工具使用详情——LaTeX 手工填写模板
+% 版式依据：常见 CUMCM 中文论文排版规范（A4、2.5 cm 页边距、小四宋体、四号黑体）。
+% 使用方法：搜索“请填写”逐项替换；填写完后删除灰色提示语；用 XeLaTeX 编译两次。
+\documentclass[UTF8,zihao=-4,fontset=none,a4paper]{ctexart}
+
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,
+  headheight=15pt,headsep=0.55cm,footskip=1.2cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{array,longtable,enumitem,fancyhdr,hyperref,xcolor,caption}
+
+\IfFontExistsTF{SimSun}
+  {\setCJKmainfont[AutoFakeBold=2]{SimSun}}
+  {\setCJKmainfont[AutoFakeBold=2]{FandolSong-Regular}}
+\IfFontExistsTF{SimHei}
+  {\setCJKfamilyfont{cumcmhei}[AutoFakeBold=2]{SimHei}}
+  {\setCJKfamilyfont{cumcmhei}[AutoFakeBold=2]{FandolHei-Regular}}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{TeX Gyre Termes}}
+\newcommand{\cumcmhei}{\CJKfamily{cumcmhei}}
+\newcommand{\Fill}[1]{\textcolor{gray}{#1}}
+
+\hypersetup{hidelinks,unicode=true,pdfauthor={},
+  pdftitle={全国大学生数学建模竞赛 AI 工具使用详情}}
+\linespread{1.39}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=2em,itemsep=0pt,topsep=2pt,parsep=0pt}
+
+\ctexset{
+  section={name={,、},number={\chinese{section}},
+    format={\centering\cumcmhei\bfseries\zihao{4}},
+    beforeskip=1.5\baselineskip,afterskip=1\baselineskip},
+  subsection={name={（,）},number={\chinese{subsection}},
+    format={\raggedright\cumcmhei\bfseries\zihao{-4}},
+    beforeskip=.5\baselineskip,afterskip=.5\baselineskip},
+  subsubsection={name={,．},number={\arabic{subsubsection}},
+    format={\raggedright\cumcmhei\bfseries\zihao{-4}},
+    beforeskip=.35\baselineskip,afterskip=.2\baselineskip}
+}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\renewcommand{\contentsname}{目\quad 录}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\zihao{5} 全国大学生数学建模竞赛 AI 工具使用详情}
+\fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[C]{\zihao{5} 全国大学生数学建模竞赛 AI 工具使用详情}
+  \fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{2.5pt}
+\setlength{\LTleft}{\fill}
+\setlength{\LTright}{\fill}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tablefont}{\fontsize{9pt}{12pt}\selectfont}
+\captionsetup[table]{labelsep=space,justification=centering,font={small}}
+
+\begin{document}
+
+\thispagestyle{firstpage}
+\vspace*{-1.35cm}
+\begin{center}
+  {\zihao{5} 全国大学生数学建模竞赛 AI 工具使用详情\par}
+\end{center}
+\vspace{1.2cm}
+\begin{center}
+  {\cumcmhei\bfseries\zihao{3} AI 工具使用详情\par}
+\end{center}
+\vspace{1.2\baselineskip}
+\noindent
+\begin{tabular}{@{}>{\cumcmhei}r L{0.72\textwidth}@{}}
+  赛题编号： & \Fill{请填写，如 A 题} \\
+  论文题目： & \Fill{请填写，并与竞赛论文完全一致} \\
+\end{tabular}
+\vspace{1.2\baselineskip}
+
+\tableofcontents
+\thispagestyle{firstpage}
+\clearpage
+\thispagestyle{fancy}
+
+\section{AI 工具使用概述}
+\Fill{请按“使用了什么—用于哪里—人工完成什么—怎样核验”的顺序写 1 至 2 段，并确保用途与论文参考文献前的 AI 工具使用声明完全一致。}
+
+\noindent\textbf{论文中的 AI 工具使用声明：}
+\begin{quote}
+\Fill{本参赛队在竞赛过程中使用了 AI 工具，主要用于请填写简要用途，详细使用情况见支撑材料。}
+\end{quote}
+
+\section{AI 工具基本信息}
+\tablefont
+\begin{longtable}{|C{0.055\textwidth}|L{0.155\textwidth}|L{0.175\textwidth}|L{0.145\textwidth}|L{0.315\textwidth}|}
+\caption{AI 工具基本信息}\\
+\hline
+\textbf{序号} & \centering\arraybackslash\textbf{工具名称} & \centering\arraybackslash\textbf{版本或型号} & \centering\arraybackslash\textbf{服务提供方} & \centering\arraybackslash\textbf{主要用途} \\
+\hline
+\endfirsthead
+\multicolumn{5}{r}{\zihao{5}续表~\thetable}\\
+\hline
+\textbf{序号} & \centering\arraybackslash\textbf{工具名称} & \centering\arraybackslash\textbf{版本或型号} & \centering\arraybackslash\textbf{服务提供方} & \centering\arraybackslash\textbf{主要用途} \\
+\hline
+\endhead
+\hline
+\endfoot
+\Fill{1} & \Fill{请填写工具名称} & \Fill{请按实际界面填写；未显示则如实说明} & \Fill{请填写提供方} & \Fill{请填写实际用途} \\
+\hline
+% 如有多个工具，在上一行后继续复制表格行。
+\end{longtable}
+\normalsize
+
+\section{具体使用目的与环节}
+\subsection{使用目的}
+\begin{itemize}
+  \item \Fill{请逐项说明触发 AI 使用的实际问题、期望输出和使用边界，并尽量对应 R 编号。}
+\end{itemize}
+
+\subsection{使用环节}
+\begin{itemize}
+  \item \Fill{请按竞赛流程说明 AI 出现在哪个环节，输入材料是什么，输出影响了哪份论文、代码、图表或中间结果。}
+\end{itemize}
+
+\subsection{未使用 AI 的核心环节}
+\begin{itemize}
+  \item \Fill{请如实列出由参赛队独立完成的核心决策及人工依据；使用过 AI 的环节不要写在这里。}
+\end{itemize}
+
+\section{主要提示方式与使用过程}
+\subsection{提示方式}
+\Fill{请归纳实际采用的提示结构、提供给 AI 的材料、约束条件和追问方式，并引用代表性记录编号。}
+
+\subsection{使用过程}
+\begin{itemize}
+  \item \Fill{R1：按“输入与提示—AI 输出—人工判断—后续动作”填写，并与第七节记录互相引用。}
+\end{itemize}
+
+\subsection{输出处理原则}
+\Fill{请分别说明代码、公式或推导、事实或资料、数值结果和语言润色的人工处理与核验原则；无法核验的输出应明确不采用。}
+
+\section{AI 输出的采纳、人工修改与核验}
+\tablefont
+\begin{longtable}{|C{0.05\textwidth}|L{0.145\textwidth}|C{0.09\textwidth}|L{0.155\textwidth}|L{0.215\textwidth}|L{0.115\textwidth}|}
+\caption{AI 输出处理与核验记录}\\
+\hline
+\textbf{编号} & \centering\arraybackslash\textbf{AI 输出摘要} & \textbf{采纳情况} & \centering\arraybackslash\textbf{人工修改} & \centering\arraybackslash\textbf{核验方法与结果} & \centering\arraybackslash\textbf{对应位置} \\
+\hline
+\endfirsthead
+\multicolumn{6}{r}{\zihao{5}续表~\thetable}\\
+\hline
+\textbf{编号} & \centering\arraybackslash\textbf{AI 输出摘要} & \textbf{采纳情况} & \centering\arraybackslash\textbf{人工修改} & \centering\arraybackslash\textbf{核验方法与结果} & \centering\arraybackslash\textbf{对应位置} \\
+\hline
+\endhead
+\hline
+\endfoot
+R1 & \Fill{请填写输出摘要} & \Fill{采纳、部分采纳或未采纳} & \Fill{请填写具体人工修改} & \Fill{请填写可复现的核验方法及实际结果} & \Fill{请填写论文节号、图表号或代码位置} \\
+\hline
+% 每条实质交互复制一行，编号依次使用 R2、R3……
+\end{longtable}
+\normalsize
+
+\section{人工主导与责任说明}
+\Fill{请基于真实过程说明参赛队主导的具体决策、AI 辅助边界、审查核验状态和最终责任，不要只写泛化承诺。}
+
+\section{典型交互示例}
+\subsection{交互记录 R1：\Fill{请填写交互目的}}
+\subsubsection{基本信息}
+\Fill{请填写日期或竞赛阶段、工具名称、界面显示的版本或型号、交互目的，以及关联成果。}
+
+\subsubsection{主要提示词}
+\Fill{请尽量原样填写关键提示词；如为节选应注明，并保留输入材料、约束条件和期望输出。}
+
+\subsubsection{AI 回复摘要}
+\Fill{请只概括 AI 实际给出的相关建议、代码、解释或措辞，不要把后续人工修改写成 AI 原始回复。}
+
+\subsubsection{人工处理与核验}
+\Fill{请依次填写采纳程度、具体人工修改、可复现核验步骤、核验结果及对应论文节号、图表号或代码位置。}
+
+% 如需记录 R2、R3……，复制上面的 subsection 及四个 subsubsection。
+
+\end{document}

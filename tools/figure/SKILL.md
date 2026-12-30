@@ -73,6 +73,29 @@ python "<SKILL_ROOT>/tools/figure/scripts/profile_data.py" data.csv --group grou
 - 数学建模场景：查 `chart_selection.md` 末尾的"数学建模场景速查"表
 - **图型多样**：全文图型种类 ≥ 3 种，避免全部柱状或全部折线；每个面板回答唯一问题，不重复展示相同数据（详见 `design_theory.md` §11 反冗余清单）
 
+#### 模板与风格选择（用户要求时）
+
+用户提出“有哪些模板”“换一种风格”“按项目数据生成同类图”时，再读取 `tools/figure/references/api-templates/template_selection.md`：
+
+1. 先把需求映射为数据角色和论证目标，不按截图外观盲选模板；
+2. 核对配对关系、折次、置信区间、参考序列、SHAP 值、优化试验或关系矩阵等前置数据是否真实存在；
+3. 选择最近的语义原型，把项目字段、单位、分组、统计量和不确定性映射进去；
+4. 模板自带的模拟数据只可用于冒烟测试，正式图必须从项目数据重新计算；
+5. 期刊/竞赛风格预设只控制字体、配色、尺寸和布局，不能改变图型含义或统计口径。
+
+外部模板仓库可用于发现图型，但未核验许可时不得复制其脚本或素材；优先用本工具现有配方独立实现，并保留来源说明。
+
+#### 色板选择（需要 Nature/NMI/冷暖风格时）
+
+读取 `tools/figure/references/api-templates/palette_catalog.md`。Nature 风格不是一套固定 HEX；先按数据语义确定分类、顺序或发散编码，再从登记色板选择：
+
+```python
+from style_constants import get_palette
+colors = get_palette("nature_semantic_6", 4)
+```
+
+默认仍优先 `okabe_ito_7`。`nature_semantic_6` 与 `nmi_pastel_6` 是上游参考，`user_*` 是用户参考图人工转录的候选，不得称为 Nature 官方配色。所有方案都要结合线型/marker/直接标签，导出灰度预览；类别多于色板容量时拆图或改编码，不循环补色。
+
 ### 第 4 步：查期刊规范
 
 确定目标期刊后查 `tools/figure/references/quality/journal_specs.md` 拿到：单/双栏宽（mm 与 inch）、字号、
@@ -92,7 +115,7 @@ setup_style(journal='general', lang='zh', serif_for_zh=True)   # 中文宋体混
 
 `SciencePlots` 装了自动用，没装回退到内置预设。
 
-**MATLAB**：将 `references/roles/编程手/scripts/apply_publication_style.m` 复制到 `PROJECT_ROOT/utils/` 后调用。
+**MATLAB**：将 `ROLE_ROOT/scripts/apply_publication_style.m` 复制到 `PROJECT_ROOT/utils/` 后调用。
 
 ### 第 6 步：绘制
 
@@ -116,6 +139,10 @@ setup_style(journal='general', lang='zh', serif_for_zh=True)   # 中文宋体混
    - **MATLAB**：用 `export_publication_figure()` 导出 PNG 后人工检查
    - 用 Read 工具读 PNG，对照 `tools/figure/references/quality/visual_review.md` 的 8 项清单核对
    - 发现问题 → 回改 → 重渲 → 再读，最多 3 轮
+
+### 局部编辑与正式图题
+
+用户要求便于二次修改时，读取 `../../references/赛中分步讨论与二次编辑.md` 的图表编辑约定：保存源数据、生成脚本、样式参数和稳定图 ID；区分短论文图题与内部长说明。只改样式时复用已核验数据，不重新运行求解或改变统计口径；改数据或口径时重验受影响的表、图和正文。
 
 ### 第 8 步：导出
 
@@ -144,13 +171,13 @@ export_figure(
 
 ```bash
 # 1. 编程手自检：文件格式/DPI/字体合规（每张图都过）
-python "<SKILL_ROOT>/tools/figure/scripts/check_figure.py" "<PROJECT_ROOT>/figures" --strict
+python "<SKILL_ROOT>/tools/figure/scripts/check_figure.py" "<PROJECT_ROOT>/figures/*.png" "<PROJECT_ROOT>/figures/*.svg" --strict
 
 # 2. 数学建模 P2 门禁：三类图数量 + 子问题覆盖（终检时由质检 Subagent 执行）
 python "<SKILL_ROOT>/references/roles/编程手/scripts/figure_audit.py" "<PROJECT_ROOT>/figures" --questions q1 q2 ... qN --strict
 ```
 
-- `check_figure.py`：检查单张图的格式合规性（DPI、字体、尺寸、矢量格式），编程手每次导出后自检用。
+- `check_figure.py`：接收明确文件或文件 glob，不能传目录；仅传本次实际导出的格式，局部修改可只传目标图。检查格式合规性（DPI、字体、尺寸、矢量格式），严格模式有 WARN 或 FAIL 即非零。退出码不能替代实际报告和读图。
 - `figure_audit.py`：检查三类图数量是否达标、子问题是否全覆盖，P2 编程终检时由独立质检 Subagent 执行。
 
 ## 主动拦截（顾问职责）
@@ -189,6 +216,8 @@ python "<SKILL_ROOT>/references/roles/编程手/scripts/figure_audit.py" "<PROJE
 | `guides/tutorials.md` | 端到端可运行教程——分组柱状/收敛曲线/热力图/森林图 |
 | `api-templates/api.md` | 可复用辅助函数（make_grouped_bar/make_trend/make_heatmap 等） |
 | `api-templates/template_catalog.md` | CSV 驱动模板——ROC/热力图/收敛曲线 |
+| `api-templates/template_selection.md` | 模板语义匹配——高级原型、数模基础图型、双轴/环形/3D 拦截、行政区分级设色图数据契约及风格边界 |
+| `api-templates/palette_catalog.md` | 可调用色板目录——Okabe-Ito、Nature/NMI 参考及用户冷暖候选；含语义边界 |
 
 ### 自检与合规
 
@@ -238,7 +267,7 @@ kaleido>=0.2.1         # 可选；plotly 导出
 
 1. **按最终尺寸出图，不二次缩放**——figsize 直接设论文实际尺寸
 2. **矢量优先**——折线/柱状/散点/热力/误差棒 → PDF/SVG，不用 JPEG
-3. **配色对色盲友好**——默认 colorblind 色板 + 冗余编码 + 灰度预览
+3. **配色对色盲友好**——默认 colorblind/Okabe-Ito；Nature/NMI/用户色板也必须配冗余编码 + 灰度预览
 4. **字号可读**——正文标签和刻度数字 7-9 pt，最小 ≥ 6 pt
 5. **误差必有交代**——图注必须写清误差类型、样本量 n、检验方法、显著性符号定义
 6. **图型多样**——同一道题的全部图应覆盖 ≥ 3 种不同图型（如折线、柱状、散点、热力图、箱线、直方图、雷达图等），避免全部是柱状图或全部是折线图；每个面板必须回答一个唯一的问题，不得用不同图表形式重复展示相同数据（详见 `design_theory.md` §11 反冗余清单）
@@ -250,5 +279,6 @@ kaleido>=0.2.1         # 可选；plotly 导出
 | 画图 | 本文件 `tools/figure/SKILL.md` |
 | 不确定用什么图 | `tools/figure/references/chart-types/chart_selection.md` |
 | 需要图表函数 | `tools/figure/references/api-templates/plot_recipes.md` |
+| 需要 Nature/NMI/冷暖配色 | `tools/figure/references/api-templates/palette_catalog.md` |
 | 交付前 | `tools/figure/references/quality/publication_checklist.md` |
 | MATLAB 出版绘图 | `references/roles/编程手/scripts/apply_publication_style.m` + `export_publication_figure.m` |

@@ -34,6 +34,16 @@ python "<SKILL_ROOT>/tools/latex/scripts/latex_paper.py" doctor `
 
 内置模板只在没有官方 LaTeX 模板时使用，不替代当届官方规则。复制官方模板目录时保留其 `.cls`、`.sty`、`.bst`、字体和图片资源，不重写导言区或文档类。
 
+## 可选 Word 风格中文模板配置（`--profile school`）
+
+无官方 LaTeX 模板且需要近似传统 Word 版式的中文排版基线（A4、四边 2.5 cm、宋体/黑体/Times New Roman）时，可显式传入 `--profile school`：
+
+```powershell
+python -B -X utf8 "<SKILL_ROOT>/tools/latex/scripts/latex_paper.py" init "<PROJECT_ROOT>/完整论文-LaTeX" --contest cumcm --profile school
+```
+
+`school` 使用 `assets/templates/cumcm-school/`，保留 Word 风格字号、字体、缩进与题注，正文采用标准 `abstract/figure/table/thebibliography/appendix` 接口。已有项目中的旧 `wordabstract/wordref` 模板不自动转换；需迁移时在副本里改用标准环境，保留样式并重新渲染。未指定 `--profile` 时保留通用 CUMCM 基线；`--template` 和 `--profile school` 不合用。使用该配置时检查 SimSun、SimHei 和 Times New Roman；缺字体不得静默改成其他字体。
+
 ## 初始化
 
 ```powershell
@@ -120,7 +130,7 @@ python "<SKILL_ROOT>/tools/latex/scripts/latex_paper.py" validate `
 - LaTeX 项目中的代码和图表副本是否与 `PROJECT_ROOT` 权威来源绑定且未漂移；
 - PDF 空白页、页面尺寸、字体嵌入和内嵌位图 DPI。
 
-CUMCM 的约 15000 字词单位、约 20 页、5 个公式和 3 个表只是可覆盖的完整度质量目标。CUMCM 与 MCM/ICM 均默认至少 8 幅图；页数上限等官方硬约束必须从目标届次规则读取后通过参数传入。MCM/ICM 不内置永久页数阈值。
+CUMCM 的约 15000 字词单位、约 20 页正文、5 个公式和 3 个表只是可覆盖的完整度质量目标。最低页数与最高页数都按正文区间统计（默认摘要第 1 页、正文从第 2 页至附录前）；报告同时列出 PDF 总页数与正文页数，附录不用于补足最低页数。具体页数、字数、图数和表数均以当届官方或赛区规则为准。CUMCM 与 MCM/ICM 均默认至少 8 幅图；页数上限等官方硬约束必须从目标届次规则读取后通过参数传入。MCM/ICM 不内置永久页数阈值。
 
 所有阈值必须是非负数，页数上限和最低 DPI 必须为正数。降低默认质量目标或临时使用 `--no-require-pdf` 跳过 PDF 审计时，必须同时传入 `--override-reason "<官方条款、用户要求或阶段性原因>"`，并由校验报告记录；跳过 PDF 的报告不能用于最终交付。质量校验必须通过 `--questions` 明确列出全部子问题，不能只为问题一集中出图。
 

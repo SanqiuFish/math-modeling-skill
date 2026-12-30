@@ -8,6 +8,7 @@ OpenAlex Scholar - 学术论文搜索工具
 
 import argparse
 import json
+import os
 import sys
 import urllib.request
 import urllib.parse
@@ -32,18 +33,19 @@ _configure_stdio()
 __all__ = ['Paper', 'OpenAlexScholar']
 
 
-# OpenAlex 领域概念 ID（用于 field_filter）
-FIELD_CONCEPTS = {
-    'mathematics':    'https://api.openalex.org/concepts/C33923547',
-    'computer_science': 'https://api.openalex.org/concepts/C41008148',
-    'engineering':    'https://api.openalex.org/concepts/C127413603',
-    'physics':        'https://api.openalex.org/concepts/C185592680',
-    'statistics':     'https://api.openalex.org/concepts/C162324750',
-    'operations_research': 'https://api.openalex.org/concepts/C126322002',
-    'economics':      'https://api.openalex.org/concepts/C162111547',
+# OpenAlex Topics 层级中的 Field ID。statistics 与 operations_research 使用
+# 最接近的宽领域，避免继续调用已弃用的 Concepts API。
+FIELD_IDS = {
+    'mathematics': '26',
+    'computer_science': '17',
+    'engineering': '22',
+    'physics': '31',
+    'statistics': '26',
+    'operations_research': '18',
+    'economics': '20',
 }
 
-FIELD_CONCEPT_ALIASES = {
+FIELD_ALIASES = {
     'math': 'mathematics',
     'cs': 'computer_science', 'computer': 'computer_science',
     'eng': 'engineering', 'engineer': 'engineering',
@@ -119,15 +121,17 @@ class OpenAlexScholar:
         'publication_year:asc',   # 按年份升序
     }
 
-    def __init__(self, email: str = None):
+    def __init__(self, email: str = None, api_key: str = None):
         """
         初始化搜索器
 
         Args:
-            email: 用于礼貌池的邮箱地址
+            email: 联系邮箱，仅用于 User-Agent 标识
+            api_key: OpenAlex API Key；默认读取 OPENALEX_API_KEY
         """
         self.base_url = "https://api.openalex.org/works"
         self.email = email
+        self.api_key = api_key or os.environ.get("OPENALEX_API_KEY", "")
 
     def search_papers(
         self,
@@ -145,7 +149,7 @@ class OpenAlexScholar:
 
         Args:
             query: 搜索关键词
-            limit: 每页返回结果数量 (1-200)
+            limit: 每页返回结果数量 (1-100)
             page: 页码（从1开始）
             sort: 排序方式
                 'relevance'          - 按相关性（默认）
@@ -166,7 +170,7 @@ class OpenAlexScholar:
         # 构建 OpenAlex API 请求参数
         params = {
             "search": query,
-            "per_page": min(max(limit, 1), 200),
+            "per_page": min(max(limit, 1), 100),
             "page": max(page, 1),
             "select": "id,display_name,authorships,cited_by_count,doi,publication_year,biblio,abstract_inverted_index,primary_location",
         }
@@ -194,16 +198,15 @@ class OpenAlexScholar:
         if field_filter:
             resolved = self._resolve_field(field_filter)
             if resolved:
-                filters.append(f"concept.id:{resolved}")
+                filters.append(f"primary_topic.field.id:{resolved}")
             else:
-                print(f"警告: 不支持的领域 '{field_filter}'，可用值: {', '.join(FIELD_CONCEPTS.keys())}")
+                print(f"警告: 不支持的领域 '{field_filter}'，可用值: {', '.join(FIELD_IDS.keys())}")
 
         if filters:
             params["filter"] = ",".join(filters)
 
-        # 礼貌池
-        if self.email:
-            params["mailto"] = self.email
+        if self.api_key:
+            params["api_key"] = self.api_key
 
         query_string = urllib.parse.urlencode(params)
         url = f"{self.base_url}?{query_string}"
@@ -225,8 +228,8 @@ class OpenAlexScholar:
 
         except urllib.error.HTTPError as e:
             print(f"API 请求失败 (HTTP {e.code}): {e.reason}")
-            if e.code == 403:
-                print("提示: 请检查邮箱地址是否正确，或稍后重试")
+            if e.code in (401, 403):
+                print("提示: 请设置有效的 OPENALEX_API_KEY 或使用 --openalex-api-key")
             return []
         except urllib.error.URLError as e:
             print(f"网络连接失败: {e.reason}")
@@ -240,11 +243,11 @@ class OpenAlexScholar:
             return []
 
     def _resolve_field(self, field: str) -> Optional[str]:
-        """解析领域名称到 OpenAlex Concept ID"""
+        """解析领域名称到 OpenAlex Topics Field ID。"""
         key = field.lower().strip()
-        if key in FIELD_CONCEPT_ALIASES:
-            key = FIELD_CONCEPT_ALIASES[key]
-        return FIELD_CONCEPTS.get(key)
+        if key in FIELD_ALIASES:
+            key = FIELD_ALIASES[key]
+        return FIELD_IDS.get(key)
 
     def _parse_results(self, data: Dict) -> List[Paper]:
         """解析API返回结果"""
@@ -315,9 +318,11 @@ def main():
     )
     parser.add_argument("--query", "-q", required=True, help="搜索关键词")
     parser.add_argument("--email", "-e",
-                        help="邮箱地址（用于礼貌池，建议填写真实邮箱）")
+                        help="联系邮箱（仅用于 User-Agent 标识）")
+    parser.add_argument("--openalex-api-key",
+                        help="OpenAlex API Key（默认读取 OPENALEX_API_KEY 环境变量）")
     parser.add_argument("--limit", "-n", type=int, default=8,
-                        help="每页返回结果数量（默认8，最大200）")
+                        help="每页返回结果数量（默认8，最大100）")
     parser.add_argument("--page", "-p", type=int, default=1,
                         help="页码（从1开始，默认1）")
     parser.add_argument("--sort", "-s",
@@ -333,7 +338,7 @@ def main():
     parser.add_argument("--year-to", type=int,
                         help="结束年份（包含）")
     parser.add_argument("--field",
-                        choices=list(FIELD_CONCEPTS.keys()),
+                        choices=list(FIELD_IDS.keys()),
                         help="领域过滤：mathematics / computer_science / engineering / statistics / operations_research / physics / economics")
     parser.add_argument("--json", "-j", action="store_true",
                         help="以JSON格式输出")
@@ -353,7 +358,7 @@ def main():
         print(f"邮箱: {args.email}")
     print("-" * 80)
 
-    scholar = OpenAlexScholar(email=args.email)
+    scholar = OpenAlexScholar(email=args.email, api_key=args.openalex_api_key)
     papers = scholar.search_papers(
         query=args.query,
         limit=args.limit,

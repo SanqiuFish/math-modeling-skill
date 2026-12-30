@@ -1,0 +1,125 @@
+% Word 风格 CUMCM 中文排版样式（可选 --profile school 配置）。
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,etoolbox}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% Word：A4，四边页边距均为 2.5 cm。
+\geometry{a4paper,left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\linespread{1}
+
+% Word：正文宋体，数字和英文字母 Times New Roman；标题黑体。
+\setmainfont{Times New Roman}
+\setCJKmainfont[AutoFakeBold=1.5]{SimSun}
+\setCJKfamilyfont{wordsong}{SimSun}
+\setCJKfamilyfont{wordhei}{SimHei}
+\setCJKfamilyfont{wordsongbold}[FakeBold=1.5]{SimSun}
+\setCJKfamilyfont{wordheibold}[FakeBold=1.5]{SimHei}
+\newfontface\WordHeiLatin[FakeBold=1.5]{SimHei}
+\newcommand{\WordSong}{\CJKfamily{wordsong}}
+\newcommand{\WordHei}{\CJKfamily{wordhei}}
+\newcommand{\WordSongBold}{\CJKfamily{wordsongbold}}
+\newcommand{\WordHeiBold}{\CJKfamily{wordheibold}}
+
+% Word 字号：3 号=16 pt，4 号=14 pt，小 4=12 pt，5 号=10.5 pt，小 5=9 pt。
+% 正文按 Word 单倍行距的实际版面使用 12 pt 字体、16.8 pt 行距。
+\AtBeginDocument{\WordSong\fontsize{12pt}{16.8pt}\selectfont}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+
+% Word 页码：小 5 号、Times New Roman、居中。
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\rmfamily\fontsize{9pt}{11pt}\selectfont\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Word 一级标题：4 号黑体、加粗、居中；章节号使用全角“．”。
+\renewcommand{\thesection}{\arabic{section}．}
+\titleformat{\section}
+  {\centering\WordHeiBold\WordHeiLatin\fontsize{14pt}{20pt}\selectfont}
+  {\thesection}{1em}{}
+\titleformat{name=\section,numberless}
+  {\centering\WordHeiBold\WordHeiLatin\fontsize{14pt}{20pt}\selectfont}
+  {}{0pt}{}
+\titlespacing*{\section}{0pt}{23.4pt}{15.6pt}
+
+% Word 二级标题：小 4 号黑体、加粗、顶格；编号形如“3．1”。
+\renewcommand{\thesubsection}{\arabic{section}．\arabic{subsection}}
+\titleformat{\subsection}
+  {\WordHeiBold\WordHeiLatin\fontsize{12pt}{16.8pt}\selectfont}
+  {\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{7.8pt}{7.8pt}
+
+% Word 摘要标题：4 号黑体、居中、加粗；“摘”和“要”之间空 3 个英文空格。
+\newcommand{\wordtitle}[1]{%
+  \par\vspace*{13.2pt}%
+  {\centering\WordHeiBold\WordHeiLatin\fontsize{16pt}{20pt}\selectfont #1\par}
+  \vspace{23.8pt}%
+}
+\newcommand{\wordabstracttitle}{%
+  {\centering\WordHeiBold\WordHeiLatin\fontsize{14pt}{20pt}\selectfont 摘\hspace{12pt}要\par}
+  \vspace{14.1pt}%
+}
+\newenvironment{wordabstract}{%
+  \begingroup
+  \WordSong\fontsize{12pt}{20pt}\selectfont
+  \setlength{\parindent}{2em}
+  \setlength{\parskip}{0pt}
+}{\endgroup}
+\newcommand{\keywords}[1]{%
+  \par\noindent{\WordHeiBold\WordHeiLatin\fontsize{12pt}{16.8pt}\selectfont 关键词：}%
+  {\WordSong\fontsize{12pt}{16.8pt}\selectfont #1\par}
+}
+
+% 公式：居中，编号右端对齐，使用全角括号；公式后不自动添加标点。
+\makeatletter
+\renewcommand{\tagform@}[1]{\maketag@@@{\textnormal{（#1）}}}
+\makeatother
+
+% 表格：表题在表上方；5 号宋体加粗、居中；正文表格文字居中。
+\DeclareCaptionFont{wordcaption}{\WordSongBold\fontsize{10.5pt}{14pt}\selectfont}
+\DeclareCaptionLabelFormat{wordtable}{表#2\hspace{1em}}
+\DeclareCaptionLabelFormat{wordfigure}{图#2\hspace{1em}}
+\captionsetup[table]{position=top,labelformat=wordtable,labelsep=none,font=wordcaption,
+  justification=centering,skip=3.1pt}
+\captionsetup[figure]{position=bottom,labelformat=wordfigure,labelsep=none,font=wordcaption,
+  justification=centering,skip=3.1pt}
+
+% 正文只使用标准 figure/table 环境；浮动体内放题注，不用 H 强制分页。
+% 在浮动体完成字体和段落重置后设置居中，避免初始化覆盖。
+\makeatletter
+\def\schooltabletype{table}
+\apptocmd{\@floatboxreset}{%
+  \centering
+  \ifx\@captype\schooltabletype
+    \WordSong\fontsize{10.5pt}{14pt}\selectfont
+  \fi
+}{}{\PackageError{school-layout}{Cannot patch float alignment}{Check the float environment definition.}}
+\makeatother
+\renewcommand{\arraystretch}{1.15}
+
+% 假设编号使用全角括号。
+\newenvironment{wordassumptions}{%
+  \begin{enumerate}[label=（\arabic*）,left=2em,labelsep=.5em,itemsep=0pt,topsep=0pt]
+}{\end{enumerate}}
+
+
+% 标准摘要、文献接口供校验器和转换器识别；布局沿用 Word 风格中文排版基线。
+\renewenvironment{abstract}{\wordabstracttitle\begin{wordabstract}}{\end{wordabstract}}
+\makeatletter
+\renewenvironment{thebibliography}[1]{%
+  \section*{参考文献}%
+  \list{\@biblabel{\@arabic\c@enumiv}}{%
+    \setlength{\leftmargin}{2em}\setlength{\labelwidth}{1.5em}%
+    \setlength{\labelsep}{0.5em}\setlength{\itemsep}{0pt}%
+    \setlength{\parsep}{0pt}\usecounter{enumiv}}%
+}{\endlist}
+\makeatother

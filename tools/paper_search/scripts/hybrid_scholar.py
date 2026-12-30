@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Hybrid Scholar — 并行搜索 + 交叉验证
+Hybrid Scholar — 并行搜索 + 双源匹配
 
-同时调用 OpenAlex 和 AnySearch 学术搜索，对结果进行去重和交叉验证。
-当同一篇论文同时被两个数据源收录时，标记为「交叉验证」，可信度更高。
+同时调用 OpenAlex 和 AnySearch 学术搜索，对结果进行去重和来源匹配。
+双源命中只表示两个发现通道返回同一记录，不代表论文事实或元数据已经验证。
 """
 
 import argparse
@@ -61,7 +61,7 @@ class HybridPaper:
     @property
     def source_tag(self) -> str:
         if self.cross_validated:
-            return "✓ 交叉验证"
+            return "✓ 双源匹配（待核验）"
         return self.sources[0] if self.sources else "?"
 
     def to_dict(self) -> Dict:
@@ -87,11 +87,12 @@ class HybridPaper:
 # ---------------------------------------------------------------------------
 
 class HybridScholar:
-    """并行搜索 + 交叉验证器"""
+    """并行搜索 + 双源匹配器。"""
 
     def __init__(self, email: Optional[str] = None,
-                 anysearch_api_key: Optional[str] = None):
-        self.openalex = OpenAlexScholar(email=email)
+                 anysearch_api_key: Optional[str] = None,
+                 openalex_api_key: Optional[str] = None):
+        self.openalex = OpenAlexScholar(email=email, api_key=openalex_api_key)
         self.anysearch = AnySearchAcademic(api_key=anysearch_api_key)
 
     def search_papers(
@@ -107,7 +108,7 @@ class HybridScholar:
         anysearch_only: bool = False,
     ) -> Dict[str, Any]:
         """
-        并行搜索 + 交叉验证。
+        并行搜索 + 双源匹配。
 
         Args:
             query: 搜索关键词
@@ -135,6 +136,8 @@ class HybridScholar:
 
         # 为了去重效果更好，每个源多取一些
         fetch_limit = max(limit * 2, 15) if (use_oa and use_any) else max(limit, 8)
+        oa_fetch_limit = min(fetch_limit, 100)
+        any_fetch_limit = min(fetch_limit, 20)
 
         oa_papers: List[Paper] = []
         any_papers: List[Dict] = []
@@ -146,7 +149,7 @@ class HybridScholar:
             if use_oa:
                 futures.append(pool.submit(
                     self.openalex.search_papers,
-                    query, limit=fetch_limit, sort=sort,
+                    query, limit=oa_fetch_limit, sort=sort,
                     min_citations=min_citations,
                     year_from=year_from, year_to=year_to,
                     field_filter=field_filter,
@@ -155,7 +158,7 @@ class HybridScholar:
             if use_any:
                 futures.append(pool.submit(
                     self.anysearch.search_papers,
-                    query, limit=fetch_limit,
+                    query, limit=any_fetch_limit,
                 ))
 
             for future in as_completed(futures):
@@ -174,12 +177,12 @@ class HybridScholar:
         return self._fuse(oa_papers, any_papers, final_limit=limit)
 
     # ------------------------------------------------------------------
-    # 融合 / 去重 / 交叉验证
+    # 融合 / 去重 / 双源匹配
     # ------------------------------------------------------------------
 
     def _fuse(self, oa_papers: List[Paper], any_papers: List[Dict],
               final_limit: int) -> Dict[str, Any]:
-        """融合两个源的结果，去重并标记交叉验证。"""
+        """融合两个源的结果，去重并标记双源匹配。"""
 
         # Step 1 — 用 DOI 建立索引
         oa_by_doi: Dict[str, Paper] = {}
@@ -199,7 +202,7 @@ class HybridScholar:
             else:
                 any_no_doi.append(p)
 
-        # Step 2 — 交叉验证（DOI 匹配）
+        # Step 2 — 双源匹配（DOI 匹配）
         cross: List[HybridPaper] = []
         all_dois: Set[str] = set(oa_by_doi.keys()) | set(any_by_doi.keys())
 
@@ -264,7 +267,7 @@ class HybridScholar:
                 url=p.get("url"),
             ))
 
-        # Step 4 — 标题模糊匹配（无 DOI 论文也必须进入交叉验证结果）
+        # Step 4 — 标题模糊匹配（无 DOI 论文也可进入双源匹配结果）
         fuzzy_cross, oa_only, any_only = self._fuzzy_dedup(oa_only, any_only)
         cross.extend(fuzzy_cross)
 
@@ -287,7 +290,7 @@ class HybridScholar:
         oa_only.sort(key=rank, reverse=True)
         any_only.sort(key=rank, reverse=True)
 
-        # 先保留交叉验证结果，再按引用量从两个单源结果中补足名额。
+        # 先保留双源匹配结果，再按引用量从两个单源结果中补足名额。
         selected_cross = cross[:final_limit]
         remaining = max(0, final_limit - len(selected_cross))
         unique_pool = [
@@ -375,7 +378,7 @@ class HybridScholar:
 
     def _fuzzy_dedup(self, oa_only: List[HybridPaper],
                      any_only: List[HybridPaper]) -> Tuple[List[HybridPaper], List[HybridPaper], List[HybridPaper]]:
-        """把高度相似且年份相容的无 DOI 记录合并为交叉验证论文。"""
+        """把高度相似且年份相容的无 DOI 记录合并为双源匹配论文。"""
         def normalize(title: str) -> str:
             t = title.lower().strip()
             t = re.sub(r'[^\w\s]', '', t)
@@ -428,12 +431,12 @@ class HybridScholar:
     _current_query: str = ""
 
     def print_results(self, result: Dict[str, Any]):
-        """打印可读的交叉验证结果。"""
+        """打印可读的双源匹配结果。"""
         query = result.get("query", "")
         self._current_query = query  # stash for template
         stats = result["stats"]
 
-        header = f"交叉验证搜索结果: {query}"
+        header = f"双源论文发现结果: {query}"
         print()
         print("=" * 60)
         print(f"  {header}")
@@ -441,13 +444,13 @@ class HybridScholar:
         print(f"  数据源: OpenAlex + AnySearch")
         print(f"  统计: OpenAlex {stats['openalex_total']} 篇 | "
               f"AnySearch {stats['anysearch_total']} 篇 | "
-              f"交叉验证 {stats['cross_validated']} 篇")
+              f"双源匹配 {stats['cross_validated']} 篇")
         print()
 
-        # 交叉验证区域
+        # 双源匹配区域
         cross = result.get("cross_validated", [])
         if cross:
-            self._print_section("交叉验证", "★", "OpenAlex + AnySearch 同时收录", cross, "verified")
+            self._print_section("双源匹配", "★", "OpenAlex + AnySearch 同时收录；引用前仍需核验", cross, "verified")
 
         oa_only = result.get("openalex_only", [])
         if oa_only:
@@ -531,7 +534,7 @@ class HybridScholar:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Hybrid Scholar — 并行搜索 + 交叉验证 (OpenAlex + AnySearch)",
+        description="Hybrid Scholar — 并行搜索 + 双源匹配 (OpenAlex + AnySearch)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 使用示例:
@@ -544,7 +547,7 @@ def build_parser() -> argparse.ArgumentParser:
   # 仅用 AnySearch
   python hybrid_scholar.py --query "reinforcement learning" --anysearch-only
 
-  # 高级过滤 + 交叉验证
+  # 高级过滤 + 双源匹配
   python hybrid_scholar.py --query "TOPSIS" --min-citations 10 --year-from 2020 --field mathematics
 
   # JSON 输出
@@ -555,7 +558,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--limit", "-n", type=int, default=8,
                         help="最终返回结果数量（默认 8）")
     parser.add_argument("--email", "-e",
-                        help="OpenAlex 礼貌池邮箱（建议填写真实邮箱）")
+                        help="联系邮箱（用于 OpenAlex User-Agent）")
+    parser.add_argument("--openalex-api-key",
+                        help="OpenAlex API Key（默认读取 OPENALEX_API_KEY 环境变量）")
     parser.add_argument("--anysearch-api-key",
                         help="AnySearch API Key（默认读取 ANYSEARCH_API_KEY 环境变量）")
     parser.add_argument("--sort", "-s",
@@ -589,6 +594,7 @@ def main():
 
     scholar = HybridScholar(
         email=args.email,
+        openalex_api_key=args.openalex_api_key,
         anysearch_api_key=args.anysearch_api_key,
     )
 

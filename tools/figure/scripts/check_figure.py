@@ -15,7 +15,7 @@ Usage
 
 CLI:
     python check_figure.py figs/fig1.pdf figs/fig2.png --min-dpi 300
-    python check_figure.py figs/*.pdf --strict   # 任意 FAIL 即 exit 2
+    python check_figure.py figs/*.pdf --strict   # 任意 WARN 或 FAIL 即 exit 2
 """
 from __future__ import annotations
 
@@ -185,6 +185,8 @@ def check_figure(path: str, min_dpi: int = 300,
 
     if not os.path.exists(path):
         return [("FAIL", f"文件不存在: {path}")], info
+    if not os.path.isfile(path):
+        return [("FAIL", f"必须传入图文件或文件 glob，不能传目录: {path}")], info
 
     ext = _ext(path)
     info["ext"] = ext
@@ -235,7 +237,7 @@ def _cli() -> int:
     p.add_argument("--width-in", type=float, help="目标宽度(英寸)")
     p.add_argument("--height-in", type=float, help="目标高度(英寸)")
     p.add_argument("--strict", action="store_true",
-                   help="任意 FAIL 即 exit code 2")
+                   help="任意 WARN 或 FAIL 即 exit code 2")
     args = p.parse_args()
 
     target = None
@@ -247,16 +249,16 @@ def _cli() -> int:
         m = glob.glob(pat)
         expanded.extend(m if m else [pat])
 
-    any_fail = False
+    any_blocking = False
     for path in expanded:
         issues, info = check_figure(path, min_dpi=args.min_dpi, target_inches=target)
         verdict = print_report(path, issues, info)
-        if verdict == "FAIL":
-            any_fail = True
+        if verdict in {"WARN", "FAIL"}:
+            any_blocking = True
 
     print()
-    if args.strict and any_fail:
-        print("[scipilot-figure-skill] strict mode: at least one FAIL — exit 2")
+    if args.strict and any_blocking:
+        print("[scipilot-figure-skill] strict mode: at least one WARN or FAIL — exit 2")
         return 2
     return 0
 

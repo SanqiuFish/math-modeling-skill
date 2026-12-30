@@ -300,6 +300,7 @@ def _markdown_residual_issues(doc):
         (re.compile(r"```"), "代码围栏 ```"),
         (re.compile(r"\*\*[^*\n]+\*\*"), "粗体标记 **...**"),
         (re.compile(r"`[^`\n]+`"), "行内代码标记 `...`"),
+        (re.compile(r"!\[[^\]\n]*\]\([^)\n]+\)"), "Markdown 图片语法"),
         (re.compile(r"^\s{0,3}#{1,6}\s+\S"), "标题标记 #"),
         (re.compile(r"^\s*[-+*]\s+\S"), "行首列表标记"),
         (re.compile(r"^\s*\$\$.+\$\$\s*$"), "行间公式定界符 $$"),
@@ -309,6 +310,13 @@ def _markdown_residual_issues(doc):
             "Markdown 表格分隔行",
         ),
         (re.compile(r"^\s*\|[^\n]*\|[^\n]*\|?\s*$"), "Markdown 表格行"),
+        (
+            re.compile(
+                r"(?:【|\[)?\s*(?:图位|表位|图表?占位|表格占位|此处插入(?:图|表)|"
+                r"(?:图|表)\s*\d*\s*(?:待插入|待补充|占位))[^】\]\n]*(?:】|\])?"
+            ),
+            "图表占位符",
+        ),
     )
     issues = []
     for index, text in enumerate(_document_texts(doc), start=1):

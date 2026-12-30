@@ -1,0 +1,64 @@
+% Word 风格中文论文工作模板：所有 LATEX_TEMPLATE_* 均须用真实内容替换。
+% 图、表和文献仅示范结构，不构成题目结果。电子版从摘要开始，无目录。
+\documentclass[UTF8,fontset=none,a4paper]{ctexart}
+\usepackage{school-layout}
+\begin{document}
+\wordtitle{LATEX_TEMPLATE_TITLE}
+\begin{abstract}
+LATEX_TEMPLATE_ABSTRACT
+\end{abstract}
+\keywords{LATEX_TEMPLATE_KEYWORDS}
+\clearpage
+\section{问题的重述}
+LATEX_TEMPLATE_PROBLEM
+\section{问题的分析}
+LATEX_TEMPLATE_ANALYSIS
+\section{模型的假设与符号说明}
+\subsection{公共假设}
+LATEX_TEMPLATE_ASSUMPTIONS
+\subsection{符号说明}
+LATEX_TEMPLATE_SYMBOLS
+% 公共的数据预处理可另设模型准备；单问准备留在对应小问内。
+\section{模型的建立与求解}
+\subsection{问题一的模型建立与求解}
+% 解释变量、目标与约束来源后，用完整数学表达汇总模型；再写算法。
+LATEX_TEMPLATE_MODEL
+\subsubsection{求解与结果}
+LATEX_TEMPLATE_SOLUTION
+核心指标列于表\ref{tab:q1-metrics}，趋势见图\ref{fig:q1-result}。
+\begin{table}[htbp]
+\centering
+\caption{问题一核心指标}\label{tab:q1-metrics}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccc@{}}
+\toprule
+指标 & 数值 & 单位 \\
+\midrule
+LATEX_TEMPLATE_METRIC & LATEX_TEMPLATE_VALUE & LATEX_TEMPLATE_UNIT \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.72\linewidth]{figs/result.pdf}
+\caption{问题一结果}\label{fig:q1-result}
+\end{figure}
+LATEX_TEMPLATE_RESULT_INTERPRETATION
+\subsubsection{检验与小结}
+LATEX_TEMPLATE_VALIDATION
+% 按真实题目复制小问结构，不把建模、求解、结果和检验拆成四个大章节。
+\section{模型的评价与适用边界}
+LATEX_TEMPLATE_EVALUATION
+% 使用声明按实际情况生成，保留在参考文献之前。
+\section*{AI 工具使用声明}
+LATEX_TEMPLATE_AI_STATEMENT
+\begin{thebibliography}{99}
+\bibitem{verified-source} LATEX_TEMPLATE_REFERENCE
+\end{thebibliography}
+\clearpage
+\appendix
+\section*{附\hspace{12pt}录}
+\subsection*{支撑材料文件清单}
+LATEX_TEMPLATE_SUPPORTING_FILES
+\subsection*{程序与其他必要材料}
+LATEX_TEMPLATE_APPENDIX
+\end{document}

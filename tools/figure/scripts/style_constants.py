@@ -67,6 +67,46 @@ COLOR_SEQUENCE = tuple(PALETTE[name] for name in (
     "neutral",
 ))
 
+# 色板只负责颜色编码，不代表统计图型或期刊认证。Nature/NMI 色板来自本
+# Skill 已登记的上游参考；user_* 色板为内置扩展候选色板，使用前
+# 仍须结合数据语义、冗余编码和灰度预览复核。
+PALETTE_CATALOG = {
+    "okabe_ito_7": COLOR_SEQUENCE,
+    "nature_semantic_6": (
+        "#0F4D92", "#8BCF8B", "#B64342", "#42949E", "#9A4D8E", "#CFCECE",
+    ),
+    "nmi_pastel_6": (
+        "#484878", "#7884B4", "#B4C0E4", "#E4E4F0", "#E4CCD8", "#F0C0CC",
+    ),
+    "user_coolwarm_7": (
+        "#497AB7", "#7EB6D5", "#BDE2ED", "#F0FAD9", "#FEEAA1", "#FCB567", "#F27144",
+    ),
+    "user_earthwater_8": (
+        "#004B87", "#0B7C91", "#74BCC3", "#D3E7E1", "#9C5D1A", "#C99255", "#E8E3C5", "#A51C16",
+    ),
+    "user_spectrum_8": (
+        "#2C6E7E", "#1FAE9D", "#7BC48F", "#F2C14E", "#F28E2B", "#E4572E", "#E63946", "#4D4D4D",
+    ),
+    "user_soft_10": (
+        "#F7C183", "#F98180", "#C3F0E7", "#81C4F1", "#94CDC4", "#D98EA2", "#FFDFAC", "#9ED896", "#3363AF", "#329286",
+    ),
+}
+
+
+def get_palette(name: str, n: int | None = None) -> tuple[str, ...]:
+    """按登记名返回不可变色板；不循环补色，避免无意重复编码。"""
+    if name not in PALETTE_CATALOG:
+        options = ", ".join(sorted(PALETTE_CATALOG))
+        raise ValueError(f"未知色板: {name}；可选: {options}")
+    palette = PALETTE_CATALOG[name]
+    if n is None:
+        return palette
+    if n < 1:
+        raise ValueError("n 必须大于 0")
+    if n > len(palette):
+        raise ValueError(f"色板 {name} 只有 {len(palette)} 个颜色，不能请求 {n} 个")
+    return palette[:n]
+
 # ---------------------------------------------------------------------------
 # 论文栏宽（英寸）
 # ---------------------------------------------------------------------------
@@ -221,11 +261,13 @@ def resolve_output_stem(output_stem: str | Path) -> Path:
 __all__ = [
     "COLOR_SEQUENCE",
     "PALETTE",
+    "PALETTE_CATALOG",
     "WIDTHS_IN",
     "SKILL_ROOT",
     "add_panel_labels",
     "choose_font",
     "figure_size",
+    "get_palette",
     "publication_subplots",
     "resolve_output_stem",
 ]

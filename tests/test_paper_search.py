@@ -1,6 +1,9 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import json
+import urllib.parse
 
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "tools" / "paper_search" / "scripts"
@@ -10,6 +13,21 @@ from anysearch_academic import AnySearchAcademic
 from hybrid_scholar import HybridScholar
 from openalex_scholar import Paper
 from openalex_scholar import OpenAlexScholar
+from crossref_verify import CrossrefVerifier
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode("utf-8")
 
 
 class AnySearchParserTests(unittest.TestCase):
@@ -62,6 +80,43 @@ class OpenAlexMetadataTests(unittest.TestCase):
         self.assertEqual(paper.issue, "3")
         self.assertEqual(paper.pages, "10-20")
         self.assertEqual(paper.url, "https://publisher.example/paper")
+
+    def test_uses_api_key_topics_field_and_clamps_limit(self):
+        captured = {}
+
+        def fake_urlopen(request, timeout=30):
+            captured["url"] = request.full_url
+            return _FakeResponse({"results": []})
+
+        with patch("openalex_scholar.urllib.request.urlopen", fake_urlopen):
+            OpenAlexScholar(api_key="test-key").search_papers(
+                "optimization", limit=999, field_filter="operations_research"
+            )
+
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(captured["url"]).query)
+        self.assertEqual(params["per_page"], ["100"])
+        self.assertEqual(params["api_key"], ["test-key"])
+        self.assertEqual(params["filter"], ["primary_topic.field.id:18"])
+
+
+class CrossrefTests(unittest.TestCase):
+    def test_normalizes_crossref_message(self):
+        result = CrossrefVerifier._normalize_message({
+            "DOI": "10.1000/example",
+            "title": ["A verified title"],
+            "author": [{"given": "Ada", "family": "Lovelace"}],
+            "published-online": {"date-parts": [[2025, 1, 2]]},
+            "container-title": ["Journal of Examples"],
+            "volume": "7",
+            "issue": "2",
+            "page": "10-20",
+            "URL": "https://doi.org/10.1000/example",
+        })
+
+        self.assertEqual(result["verified_via"], "crossref")
+        self.assertEqual(result["authors"], ["Ada Lovelace"])
+        self.assertEqual(result["year"], 2025)
+        self.assertEqual(result["pages"], "10-20")
 
 
 class FusionTests(unittest.TestCase):

@@ -236,6 +236,7 @@ def prepare_project(
     main_file: str | None = None,
     template_source: str | None = None,
     template_version: str | None = None,
+    profile: str | None = None,
 ) -> dict:
     """复制官方或内置模板，并写入可追溯的项目清单。"""
     if contest not in CONTESTS:
@@ -245,7 +246,11 @@ def prepare_project(
     output = _writable(output_dir)
     if output.exists():
         raise FileExistsError(f"输出目录已存在，拒绝覆盖：{output}")
-    source = (template_path or (TEMPLATE_ROOT / contest)).resolve()
+    if profile not in {None, "school"}:
+        raise ValueError(f"不支持的模板配置：{profile}")
+    if profile and (contest != "cumcm" or template_path is not None):
+        raise ValueError("school 配置仅适用于 CUMCM 内置模板，不能与 --template 合用")
+    source = (template_path or (TEMPLATE_ROOT / ("cumcm-school" if profile else contest))).resolve()
     if not source.exists():
         raise FileNotFoundError(f"LaTeX 模板不存在：{source}")
     items = [source] if source.is_file() else [source, *source.rglob("*")]
@@ -263,6 +268,7 @@ def prepare_project(
     manifest = {
         "schema_version": 1,
         "contest": contest,
+        "profile": profile,
         "main_tex": entry_relative,
         "template": {
             "path": str(source),
@@ -1085,7 +1091,7 @@ def inspect_paper(
                         f"附录起始页 {body_end} 与正文起始页 {body_start}、"
                         f"PDF 总页数 {rendered_pages} 不一致"
                     )
-                elif has_appendix and appendix_start is None and max_pages is not None:
+                elif has_appendix and appendix_start is None and (max_pages is not None or threshold_values["min_pages"]):
                     issues.append(
                         "无法自动定位附录起始页；请通过 --appendix-start-page "
                         "提供附录在 PDF 中的第一页"
@@ -1126,8 +1132,11 @@ def inspect_paper(
                 f"预警：{labels[metric_key]} {metrics[metric_key]}，低于质量目标 {minimum}"
             )
     minimum_pages = threshold_values["min_pages"]
-    if rendered_pages is not None and minimum_pages and rendered_pages < minimum_pages:
-        issues.append(f"预警：实际页数 {rendered_pages}，低于质量目标 {minimum_pages}")
+    # CUMCM 的最低完整度目标和最高限制均按正文口径，不让附录补足页数。
+    quality_pages = body_pages if contest == "cumcm" else rendered_pages
+    if quality_pages is not None and minimum_pages and quality_pages < minimum_pages:
+        scope = "正文页数" if contest == "cumcm" else "实际页数"
+        issues.append(f"预警：{scope} {quality_pages}，低于质量目标 {minimum_pages}")
     if max_pages is not None:
         if contest == "cumcm" and body_pages is not None and body_pages > max_pages:
             issues.append(f"正文页数 {body_pages}，超过官方上限 {max_pages}")
@@ -1141,6 +1150,8 @@ def inspect_paper(
         "source_sha256": source_hash,
         "rendered_pages": rendered_pages,
         "body_pages": body_pages,
+        "quality_pages": quality_pages,
+        "minimum_page_scope": "body" if contest == "cumcm" else "total",
         "page_limit_scope": "body" if contest == "cumcm" else "total",
         "pdf_audit": pdf_audit,
         "build_manifest": build_manifest,
@@ -1542,6 +1553,7 @@ def _parser() -> argparse.ArgumentParser:
     init.add_argument("output_dir", type=Path)
     init.add_argument("--contest", choices=sorted(CONTESTS), default="cumcm")
     init.add_argument("--template", type=Path)
+    init.add_argument("--profile", choices=["school"], help="可选的 Word 风格中文排版模板配置（仅适用于 CUMCM 内置模板）")
     init.add_argument("--main", dest="main_file")
     init.add_argument("--template-source")
     init.add_argument("--template-version")
@@ -1613,6 +1625,7 @@ def main() -> int:
                 main_file=arguments.main_file,
                 template_source=arguments.template_source,
                 template_version=arguments.template_version,
+                profile=arguments.profile,
             )
         elif arguments.action == "bind":
             result = bind_resource(
